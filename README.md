@@ -1,145 +1,62 @@
-# llamaindex_korbm25
+# KorBM25 for LlamaIndex
 
-LlamaIndex에서 한국어 BM25 검색을 사용하기 위해 만든 커스텀 Retriever입니다.
-
-이 Retriever는 **공군 2024년 해커톤(AI 프로그램)** 참가 프로젝트의 RAG 검색 성능을 개선하는 과정에서 개발했으며, 해당 프로젝트는 **장려상**을 수상했습니다.
+[한국어](#한국어) · [English](#english) · [실행 예제 / Quick start](#quick-start)
 
 ## 한국어
 
-### 배경
+2024년 공군 해커톤에서 한국어 RAG 시스템에 기본 BM25 검색을 추가한 뒤 검색 성능이 떨어졌습니다. 한국어에서는 ‘항공기’에 조사가 붙으면 ‘항공기의’처럼 표기가 달라집니다. 이런 차이를 다루기 위해 문서와 질문에 같은 형태소 분석기를 적용하는 LlamaIndex 검색기를 구현했습니다.
 
-공군 2024년 해커톤(AI 프로그램)을 준비하면서 LlamaIndex 기반의 한국어 RAG 파이프라인을 구성했습니다. 당시 LlamaIndex의 BM25 Retriever는 한국어 형태소 분석기를 자연스럽게 적용하기 어려웠고, 한국어는 조사와 어미가 단어에 결합되는 특성이 있어 단순한 토큰화만으로는 lexical retrieval 품질이 떨어질 수 있었습니다.
+[KorBM25Retriever](korbm25.py)는 문서의 형태소로 BM25 색인을 만들고, 질문도 같은 방식으로 분석해 점수가 높은 순으로 `NodeWithScore`를 반환합니다. 본선에서는 Okt를 썼고 현재 코드는 Kkma와 Kiwi도 지원합니다.
 
-이 문제를 해결하기 위해 LlamaIndex의 `BaseRetriever` 인터페이스를 유지하면서 BM25 점수 계산 전에 한국어 형태소 분석을 적용하는 커스텀 Retriever를 구현했습니다.
-
-지원 형태소 분석기:
-
-- Okt
-- Kkma
-- Kiwi
-
-### 해결한 문제
-
-목표는 LlamaIndex 자체를 대체하는 것이 아니라, 실제 한국어 RAG 파이프라인에서 발생한 검색 문제를 해결하는 것이었습니다.
-
-1. LlamaIndex node를 입력받습니다.
-2. 한국어 형태소 분석기로 문서를 토큰화합니다.
-3. `rank_bm25`를 사용해 BM25 index를 구성합니다.
-4. 검색 결과를 LlamaIndex의 `NodeWithScore` 형식으로 반환합니다.
-
-### 사용 예시
-
-```python
-retriever = KorBM25Retriever.from_defaults(
-    nodes=nodes,
-    similarity_top_k=5,
-    mode="kiwi",
-)
-
-results = retriever.retrieve("한국어 검색 예시")
-```
-
-`mode`는 `"okt"`, `"kkma"`, `"kiwi"` 중 하나를 사용할 수 있습니다.
-
-### 프로젝트 결과
-
-이 Retriever는 **공군 2024년 해커톤(AI 프로그램)** 참가 프로젝트의 한국어 RAG 검색 파이프라인을 개선하는 과정에서 개발했습니다.
-
-해당 프로젝트는 대회에서 **장려상**을 수상했습니다.
-
-이 저장소는 대회 전체 프로젝트가 아니라, 당시 검색 성능 문제를 해결하기 위해 별도로 구현했던 BM25 Retriever 코드를 정리한 것입니다.
-
-### 현재 상태
-
-이 저장소는 현재 운영 환경에서 그대로 사용하기 위한 최신 BM25 패키지라기보다, **2024년 당시 한국어 retrieval 문제를 발견하고 해결했던 과정을 기록하기 위한 프로젝트**로 유지하고 있습니다.
-
-그 이후 LlamaIndex와 BM25 생태계는 크게 발전했습니다. 현재는 persistence, metadata filtering, hybrid retrieval, reranking, tokenizer customization 등 더 유연한 기능을 제공하는 도구들이 있으므로, 새로운 시스템을 구축한다면 최신 LlamaIndex/BM25 생태계를 먼저 검토하는 것이 적절합니다.
-
-이 프로젝트의 현재 가치는 특정 프레임워크를 단순 사용한 것이 아니라,
-
-> 한국어 검색 성능 문제를 발견하고 → 원인을 tokenization으로 좁히고 → 기존 LlamaIndex 인터페이스와 호환되는 Retriever를 직접 구현했다는 점
-
-에 있습니다.
-
-### 현대적인 확장 방향
-
-이 프로젝트를 현재 기준으로 확장한다면 다음 검색 방식들을 동일한 한국어 데이터셋에서 비교하는 형태가 적절합니다.
-
-- 기본 BM25
-- Kiwi 기반 BM25
-- Dense Retrieval
-- BM25 + Dense Hybrid Retrieval
-- Hybrid Retrieval + Reranker
-
-이를 통해 현대적인 RAG 환경에서도 한국어 형태소 분석이 lexical retrieval 품질에 어느 정도 영향을 주는지 정량적으로 비교할 수 있습니다.
-
----
+팀은 AI프로그램 부문 장려상을 받았습니다. 이 저장소는 당시 시스템 중 검색기만 보존한 기록입니다. 대회 수상과 아래 예제만으로 검색 품질 개선 폭을 판단할 수는 없습니다.
 
 ## English
 
-A custom Korean BM25 retriever for LlamaIndex.
+Retrieval quality dropped when our team added standard BM25 to a Korean RAG pipeline for the 2024 ROKAF Hackathon. A Korean noun can occur alone in a query and with a particle attached in a document. I implemented a LlamaIndex retriever that applies the same morphological analysis to both before scoring.
 
-This retriever was developed while improving the RAG retrieval pipeline for a project submitted to the **2024 Republic of Korea Air Force Hackathon (AI Program)**. The project received an **Honorable Mention**.
+The retriever builds a BM25 index over tokenized nodes and returns ranked `NodeWithScore` objects. We used Okt in the competition. The code also supports Kkma and Kiwi.
 
-### Background
+Our team received an Encouragement Award in AI Programming. This repository preserves the retrieval component. The example below checks integration and makes no claim about the size of a retrieval improvement.
 
-While preparing for the 2024 Republic of Korea Air Force Hackathon (AI Program), I built a Korean RAG pipeline based on LlamaIndex. At the time, LlamaIndex's BM25 retrieval path was not convenient for Korean morphological tokenization. Because Korean particles and inflections are attached to words, simple tokenization can reduce lexical retrieval quality.
+## Quick start
 
-To address this, I implemented a small LlamaIndex-compatible `BaseRetriever` that applies Korean morphological analysis before BM25 scoring.
+저장소 루트에서 실행하세요. 모듈을 불러올 때 분석기 세 개를 모두 초기화하므로 Kiwi를 선택해도 Java가 필요합니다.
 
-Supported tokenizers:
+Run from the repository root. Install a JDK first and make the JVM discoverable by KoNLPy. All three analyzers initialize at import time, even in Kiwi mode.
 
-- Okt
-- Kkma
-- Kiwi
+**실행 확인 환경 / Tested with** Python 3.12.16, OpenJDK 21, Linux
 
-### What this project solved
-
-The goal was not to replace LlamaIndex, but to solve a concrete retrieval problem encountered in a Korean RAG pipeline:
-
-1. Receive LlamaIndex nodes.
-2. Tokenize Korean text with a morphological analyzer.
-3. Build a BM25 index with `rank_bm25`.
-4. Return `NodeWithScore` results through the LlamaIndex retriever interface.
-
-### Example
-
-```python
-retriever = KorBM25Retriever.from_defaults(
-    nodes=nodes,
-    similarity_top_k=5,
-    mode="kiwi",
-)
-
-results = retriever.retrieve("한국어 검색 예시")
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install llama-index-core==0.14.26 rank-bm25==0.2.2 konlpy==0.6.0 kiwipiepy==0.26.0 numpy==2.5.5
 ```
 
-`mode` can be `"okt"`, `"kkma"`, or `"kiwi"`.
+아래 코드를 `korbm25.py` 옆에 `example.py`로 저장하고 `python example.py`를 실행하세요.  
+Save this as `example.py` beside `korbm25.py` and run `python example.py`.
 
-### Competition result
+```python
+from llama_index.core.schema import TextNode
+from korbm25 import KorBM25Retriever
 
-This retriever was developed as part of the effort to improve Korean RAG retrieval for a project submitted to the **2024 Republic of Korea Air Force Hackathon (AI Program)**.
+nodes = [TextNode(text=text) for text in [
+    "항공기의 고도를 측정합니다.",
+    "해수면 온도를 기록합니다.",
+    "배터리 전압을 확인합니다.",
+]]
+retriever = KorBM25Retriever.from_defaults(
+    nodes=nodes, mode="okt", similarity_top_k=1
+)
+hit = retriever.retrieve("항공기")[0]
+print(hit.node.get_content())
+assert hit.node.get_content() == nodes[0].get_content()
+```
 
-The project received an **Honorable Mention**.
+**예상 출력 / Expected output**
 
-This repository contains the BM25 retriever implementation created to address the retrieval issue; it is not the full hackathon project.
+```text
+항공기의 고도를 측정합니다.
+```
 
-### Historical / legacy status
-
-This repository is kept primarily as a record of the retrieval problem and the solution implemented in 2024.
-
-Modern LlamaIndex and BM25 tooling have evolved significantly since then, with more flexible retrieval pipelines, persistence, filtering, hybrid retrieval, reranking, and tokenizer customization. For a new production system, I would evaluate the current LlamaIndex/BM25 ecosystem first instead of using this implementation as-is.
-
-The useful part of this repository today is the engineering story: identifying a Korean retrieval limitation in an existing framework, tracing it to tokenization, and implementing a compatible retriever to solve it.
-
-### Possible modern follow-up
-
-A current extension of this work would be to benchmark Korean retrieval approaches such as:
-
-- vanilla BM25
-- Kiwi-based BM25
-- dense retrieval
-- hybrid BM25 + dense retrieval
-- hybrid retrieval + reranking
-
-That would make it possible to measure where Korean morphological tokenization still helps in a modern RAG stack.
+`from_defaults`에는 `nodes`, `index`, `docstore` 중 하나만 전달합니다. 분석기는 `mode`로 선택합니다.  
+Pass exactly one of `nodes`, `index` or `docstore` to `from_defaults`. Choose `"okt"` (default), `"kkma"` or `"kiwi"` for `mode`.
